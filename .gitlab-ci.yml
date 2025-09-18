@@ -1,0 +1,48 @@
+include:
+  - template: Jobs/SAST.gitlab-ci.yml
+  - template: Jobs/Code-Quality.gitlab-ci.yml
+  - template: Jobs/Dependency-Scanning.latest.gitlab-ci.yml
+  - template: Security/Secret-Detection.gitlab-ci.yml  
+
+variables:
+  SEARCH_MAX_DEPTH: 20
+  S_ENFORCE_NEW_ANALYZER: 'true'
+  # GITLAB_ADVANCED_SAST_ENABLED: 'true'
+
+
+stages:
+  - test          # List of stages for jobs, and their order of execution  - test
+  - ci-trigger
+
+dependency_scanning:
+  stage: test
+  tags: [dind-support]
+
+code_quality:
+  tags: [dind-support]
+
+secret_detection:
+  tags: [dind-support]
+
+semgrep-sast:
+  tags: [dind-support]
+  
+ci-trigger-dev:
+  stage: ci-trigger
+  only:
+    - develop
+    - develop_ci
+  trigger:
+    strategy: depend
+    include:
+      - local: /.gitlab-ci/dev-pipline.yml
+
+ci-trigger-prod:
+  stage: ci-trigger
+  only:
+    - prod
+    - prod_ci
+  trigger:
+    strategy: depend
+    include:
+      - local: /.gitlab-ci/prod-pipline.yml
